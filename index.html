@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Morning Briefing</title>
+<meta name="description" content="Amanda's personalized daily morning briefing.">
+<meta name="theme-color" content="#2C4A1E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Briefing">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F8F6F1;
+    --card: #FFFFFF;
+    --green: #2C4A1E;
+    --green-light: #4A7A33;
+    --gold: #9B7A3C;
+    --text: #1C1C1A;
+    --muted: #7A7468;
+    --border: #E4DFD4;
+    --success: #2C6E49;
+    --error: #8B2020;
+  }
+
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .install-banner {
+    display: none; align-items: center; justify-content: space-between;
+    background: var(--green); color: #fff; padding: 10px 16px;
+    font-size: 12px; gap: 12px; position: sticky; top: 0; z-index: 100;
+  }
+  .install-banner.visible { display: flex; }
+  .ib-btn {
+    background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4);
+    color: #fff; padding: 5px 12px; font-size: 11px; font-weight: 500;
+    letter-spacing: 1px; text-transform: uppercase; border-radius: 2px;
+    cursor: pointer; white-space: nowrap; font-family: 'DM Sans', sans-serif;
+  }
+  .ib-dismiss {
+    background: none; border: none; color: #fff; opacity: 0.6;
+    font-size: 18px; padding: 0 4px; cursor: pointer; line-height: 1;
+  }
+
+  .page { max-width: 780px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  .header { border-bottom: 1px solid var(--border); padding-bottom: 28px; margin-bottom: 36px; }
+
+  .masthead { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 6px; }
+
+  .title { font-family: 'Cormorant Garamond', serif; font-size: 38px; font-weight: 300; letter-spacing: -0.5px; line-height: 1; }
+  .title em { font-style: italic; color: var(--green); }
+
+  .date-tag { font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); padding-bottom: 4px; }
+
+  .subtitle { font-size: 13px; color: var(--muted); margin-top: 8px; font-weight: 300; }
+
+  .controls { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px; border: none; border-radius: 2px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    letter-spacing: 0.5px; cursor: pointer; transition: all 0.2s; text-transform: uppercase;
+  }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--green-light); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-send { background: var(--gold); color: #fff; }
+  .btn-send:hover:not(:disabled) { background: #8A6A2C; }
+  .btn-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .status-bar { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  .status-bar.success { color: var(--success); }
+  .status-bar.error { color: var(--error); }
+
+  .spinner { width: 14px; height: 14px; border: 2px solid var(--border); border-top-color: var(--green); border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .steps { display: flex; margin-bottom: 28px; }
+  .step { flex: 1; padding: 10px 0; border-bottom: 2px solid var(--border); font-size: 11px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); transition: all 0.3s; }
+  .step.active { border-bottom-color: var(--green); color: var(--green); }
+  .step.done { border-bottom-color: var(--gold); color: var(--gold); }
+
+  .briefing-box {
+    background: var(--card); border: 1px solid var(--border); border-radius: 2px;
+    padding: 36px 40px; display: none; margin-bottom: 24px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .briefing-box.visible { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .briefing-box h2 { font-size: 10px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; color: var(--green); margin-top: 32px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .briefing-box h3 { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 600; margin-bottom: 8px; line-height: 1.3; }
+  .briefing-box p { font-size: 14px; line-height: 1.7; color: #3A3830; margin-bottom: 8px; font-weight: 300; }
+  .briefing-box strong { font-weight: 500; color: var(--text); }
+  .briefing-box em { font-style: italic; color: var(--muted); }
+  .briefing-box a { color: var(--green); text-decoration: none; border-bottom: 1px solid var(--border); }
+  .briefing-box a:hover { border-color: var(--green); }
+  .briefing-box .story { margin-bottom: 24px; padding-bottom: 24px; border-bottom: 1px solid var(--bg); }
+  .briefing-box .story:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .briefing-box .so-what { background: var(--bg); border-left: 3px solid var(--green); padding: 10px 14px; margin-top: 10px; font-size: 13px; font-style: italic; color: var(--muted); line-height: 1.6; }
+
+  .empty-state { text-align: center; padding: 60px 24px; color: var(--muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 16px; display: block; opacity: 0.5; }
+  .empty-state p { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; font-style: italic; line-height: 1.5; }
+
+  .send-row { display: none; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .send-row.visible { display: flex; }
+  .email-label { font-size: 12px; color: var(--muted); font-weight: 300; }
+  .email-label strong { color: var(--text); font-weight: 500; }
+
+  .sent-badge { display: none; align-items: center; gap: 6px; font-size: 12px; color: var(--success); font-weight: 500; }
+  .sent-badge.visible { display: flex; }
+  .check-icon { width: 16px; height: 16px; background: var(--success); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .check-icon::after { content: ''; width: 8px; height: 5px; border-left: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: rotate(-45deg) translateY(-1px); display: block; }
+
+  .footer { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); letter-spacing: 0.5px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  @media (max-width: 600px) {
+    .page { padding: 24px 16px 60px; }
+    .title { font-size: 26px; }
+    .briefing-box { padding: 20px 16px; }
+    .step { font-size: 9px; letter-spacing: 0.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="install-banner" id="installBanner">
+  <span>☀️ Add to home screen for one-tap access each morning</span>
+  <button class="ib-btn" onclick="installApp()">Add</button>
+  <button class="ib-dismiss" onclick="dismissBanner()">×</button>
+</div>
+
+<div class="page">
+  <div class="header">
+    <div class="masthead">
+      <h1 class="title">Good Morning, <em>Amanda</em></h1>
+      <span class="date-tag" id="headerDate"></span>
+    </div>
+    <p class="subtitle">Your daily briefing — wellness tech · SF · finance · investing & VC · career · travel</p>
+  </div>
+
+  <div class="steps">
+    <div class="step" id="step1">01 — Search</div>
+    <div class="step" id="step2">02 — Generate</div>
+    <div class="step" id="step3">03 — Send</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="generateBtn" onclick="generateBriefing()">☀ Generate Today's Briefing</button>
+    <div class="status-bar" id="statusBar"></div>
+  </div>
+
+  <div class="briefing-box" id="briefingBox">
+    <div class="empty-state" id="emptyState">
+      <span class="empty-icon">☀️</span>
+      <p>Your briefing will appear here.<br>Hit generate to start your morning.</p>
+    </div>
+    <div id="briefingContent"></div>
+  </div>
+
+  <div class="send-row" id="sendRow">
+    <span class="email-label">Send to <strong>amandakwong898@gmail.com</strong></span>
+    <button class="btn btn-send" id="sendBtn" onclick="sendEmail()">✉ Send to Gmail</button>
+    <div class="sent-badge" id="sentBadge"><div class="check-icon"></div> Sent to inbox</div>
+  </div>
+
+  <div class="footer">
+    <span>Amanda K. — Noe Valley, SF</span>
+    <span id="footerTime"></span>
+  </div>
+</div>
+
+<script>
+const EMAIL = 'amandakwong898@gmail.com';
+let generatedHTML = '';
+let deferredPrompt = null;
+
+// PWA
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('installDismissed')) {
+    document.getElementById('installBanner').classList.add('visible');
+  }
+});
+async function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('visible');
+}
+function dismissBanner() {
+  document.getElementById('installBanner').classList.remove('visible');
+  localStorage.setItem('installDismissed', '1');
+}
+window.addEventListener('appinstalled', () => {
+  document.getElementById('installBanner').classList.remove('visible');
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// Clock
+function updateDateTime() {
+  const now = new Date();
+  document.getElementById('headerDate').textContent =
+    now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' }).toUpperCase();
+  document.getElementById('footerTime').textContent =
+    now.toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' });
+}
+updateDateTime();
+setInterval(updateDateTime, 60000);
+
+function setStatus(msg, type = '') {
+  const bar = document.getElementById('statusBar');
+  bar.className = 'status-bar ' + type;
+  bar.innerHTML = (msg && !type) ? `<div class="spinner"></div> ${msg}` : msg;
+}
+
+function setStep(n) {
+  ['step1','step2','step3'].forEach((id, i) => {
+    document.getElementById(id).className =
+      'step' + (i+1 < n ? ' done' : i+1 === n ? ' active' : '');
+  });
+}
+
+async function generateBriefing() {
+  const btn = document.getElementById('generateBtn');
+  btn.disabled = true;
+  document.getElementById('sendRow').classList.remove('visible');
+  document.getElementById('sentBadge').classList.remove('visible');
+  document.getElementById('sendBtn').style.display = '';
+  document.getElementById('briefingBox').classList.add('visible');
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('briefingContent').innerHTML = '';
+
+  const today = new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  const SYSTEM = `You are Amanda's sharp, opinionated morning briefing assistant. She is a 24-year-old software engineer at GoDaddy in San Francisco (Noe Valley), actively interviewing for solutions engineering roles in wellness tech. She teaches yoga at a boutique SF studio. She's in a new relationship, deeply focused on financial independence for herself and her parents, loves travel and the finer things, and keeps a vision journal.
+
+Generate her morning news briefing for ${today}. Search for news from the last 24 hours.
+
+Her topics (2–3 stories max per section):
+1. **Wellness Tech & Digital Health** — funding rounds, product launches, hiring signals, company moves
+2. **Solutions Engineering & Enterprise SaaS** — industry moves, tools, role trends, what companies are building
+3. **San Francisco / Bay Area** — cost of living, culture, neighborhood news, local politics (she leans left/liberal)
+4. **Personal Finance & Wealth Building** — market moves, index fund signals, macro trends, financial independence angles
+5. **Investing & Venture Capital** — acquisitions, funding rounds (Series A+), VC trends, startup exits, where smart money is moving. Amanda currently invests in index funds and low-risk instruments but is building financial literacy to eventually expand her portfolio.
+6. **Yoga, Mindfulness & Wellness Industry** — studio trends, instructor culture, business models, wellness movements
+7. **Women in Tech & Career** — hiring trends, salary intel, negotiation, workplace dynamics
+8. **Travel & Luxury/Wellness Retreats** — especially Southeast/East Asia (planning a post-job-landing trip)
+
+Sources: Well+Good, MindBodyGreen, TechCrunch, Business Insider, The Cut, Bloomberg Wealth, SF Chronicle, Yoga Journal, Ground News, Morning Brew, Crunchbase, PitchBook.
+
+For each story:
+- <h3> headline
+- <p> 2–3 sentence summary (no fluff)
+- <p><em>Why it matters to Amanda specifically</em> — connect to interview prep, finances, SF life, yoga, or travel. Be specific.</p>
+- <div class="so-what"><strong>So what:</strong> One sentence. The single most important takeaway.</div>
+- <p><a href="...">Read more →</a></p>
+
+TONE: Sharp, direct, opinionated. Skip noise. Flag big deals.
+
+FORMAT: Pure HTML only. No markdown. No backticks. Use <h2> section headers, <div class="story"> per story.`;
+
+  try {
+    setStep(1);
+    setStatus('Scanning the web for the last 24 hours...');
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'anthropic-beta': 'web-search-2025-03-05' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        system: SYSTEM,
+        messages: [{ role: 'user', content: `Generate my full morning briefing for ${today}. Search across all 8 topic areas. Return clean HTML only.` }]
+      })
+    });
+
+    if (!res.ok) { const err = await res.json(); throw new Error(err.error?.message || 'API error'); }
+
+    setStep(2);
+    setStatus('Compiling your briefing...');
+
+    const data = await res.json();
+    generatedHTML = data.content
+      .filter(b => b.type === 'text').map(b => b.text).join('\n')
+      .replace(/```html\n?/gi, '').replace(/```\n?/gi, '').trim();
+
+    document.getElementById('briefingContent').innerHTML = generatedHTML;
+    document.getElementById('sendRow').classList.add('visible');
+    setStep(3);
+    setStatus('Briefing ready.', 'success');
+    btn.textContent = '↺ Regenerate';
+    btn.disabled = false;
+
+  } catch (e) {
+    setStatus('Error: ' + e.message, 'error');
+    btn.disabled = false;
+    setStep(0);
+  }
+}
+
+async function sendEmail() {
+  const sendBtn = document.getElementById('sendBtn');
+  sendBtn.disabled = true;
+  setStatus('Sending to Gmail...');
+
+  const today = new Date().toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+  const subject = `☀️ Morning Briefing — ${today}`;
+
+  const emailHTML = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+body{font-family:Georgia,serif;max-width:680px;margin:0 auto;padding:32px 24px;color:#1C1C1A;background:#FAFAF8}
+h1{font-size:28px;font-weight:300;margin-bottom:4px;font-style:italic}
+.sub{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7A7468;margin-bottom:32px;display:block}
+h2{font-family:Arial,sans-serif;font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#2C4A1E;margin:32px 0 14px;padding-bottom:8px;border-bottom:1px solid #E4DFD4}
+h3{font-size:19px;font-weight:600;margin:0 0 8px;line-height:1.35}
+p{font-size:14px;line-height:1.75;color:#3A3830;margin:0 0 8px;font-weight:300}
+a{color:#2C4A1E}
+.so-what{background:#F3F0E8;border-left:3px solid #2C4A1E;padding:10px 14px;margin:10px 0 0;font-size:13px;font-style:italic;color:#6A6458;line-height:1.6}
+.story{margin-bottom:24px;padding-bottom:24px;border-bottom:1px solid #F0EDE6}
+.story:last-child{border-bottom:none}
+.footer{font-size:11px;color:#7A7468;border-top:1px solid #E4DFD4;padding-top:16px;margin-top:36px;font-family:Arial,sans-serif}
+</style></head><body>
+<h1>Good Morning, Amanda ☀️</h1>
+<span class="sub">${today}</span>
+${generatedHTML}
+<div class="footer">Generated by your personal morning briefing assistant · Noe Valley, SF</div>
+</body></html>`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'anthropic-beta': 'mcp-client-2025-04-04' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        mcp_servers: [{ type: 'url', url: 'https://gmail.mcp.claude.com/mcp', name: 'gmail' }],
+        messages: [{ role: 'user', content: `Send an email to ${EMAIL} with subject: "${subject}". HTML body:\n\n${emailHTML}\n\nSend it now.` }]
+      })
+    });
+
+    if (!res.ok) { const err = await res.json(); throw new Error(err.error?.message || 'Gmail send failed'); }
+
+    sendBtn.style.display = 'none';
+    document.getElementById('sentBadge').classList.add('visible');
+    setStatus(`Delivered to ${EMAIL}`, 'success');
+
+  } catch (e) {
+    setStatus('Send failed: ' + e.message, 'error');
+    sendBtn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
